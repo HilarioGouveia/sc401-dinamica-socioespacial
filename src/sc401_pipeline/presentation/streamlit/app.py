@@ -20,6 +20,23 @@ def _load_postgis_data(database_url: str):
     return load_dashboard_data(database_url)
 
 
+def _demo_mode_enabled() -> bool:
+    """Read the demo flag from the environment or Streamlit Cloud secrets."""
+    if settings.demo_mode:
+        return True
+
+    # Streamlit Cloud secrets are exposed through ``st.secrets`` and are not
+    # automatically copied into the process environment used by pydantic-settings.
+    try:
+        value = st.secrets.get("SC401_DEMO_MODE", False)
+    except Exception:
+        return False
+
+    if isinstance(value, bool):
+        return value
+    return str(value).strip().lower() in {"1", "true", "yes", "on"}
+
+
 def run() -> None:
     st.set_page_config(
         page_title="SC-401 | Dinâmica Socioespacial & Acessibilidade",
@@ -36,7 +53,8 @@ def run() -> None:
     st.markdown("### Corredor SC-401 — Dinâmica Socioespacial & Acessibilidade")
     st.caption("Florianópolis/SC • CD_MUN 4205407 • SRID EPSG:31982")
 
-    if settings.demo_mode:
+    demo_mode = _demo_mode_enabled()
+    if demo_mode:
         tracts, manifest, ti = load_demo_datasets()
         db_status = "MODO DEMONSTRAÇÃO — conjunto inteiramente sintético"
     else:
@@ -48,7 +66,7 @@ def run() -> None:
             st.stop()
 
     st.caption(db_status)
-    if settings.demo_mode:
+    if demo_mode:
         st.warning(
             "Demonstração: setores, população, paradas GTFS, viagens e empregos são dados artificiais. "
             "Não use os números ou mapas como informação observada de Florianópolis."
