@@ -1,23 +1,28 @@
 services:
-  postgres_shared:
+  sc401_postgis:
     image: postgis/postgis:17-3.5-alpine
-    container_name: postgres17_postgis_shared
+    container_name: sc401_postgis_17
     restart: unless-stopped
     environment:
-      POSTGRES_DB: postgres
-      POSTGRES_USER: postgres
-      POSTGRES_PASSWORD: ${POSTGRES_SUPERUSER_PASSWORD:-postgres_admin_dev}
-      POSTGRES_INITDB_ARGS: "--locale-provider=icu --icu-locale=pt-BR"
+      POSTGRES_DB: ${POSTGRES_DB:-sc401_geo}
+      POSTGRES_USER: ${POSTGRES_USER:-sc401_user}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-change_me_local_dev}
     ports:
-      - "5432:5432"
+      - "${POSTGRES_PORT:-5433}:5432"
     volumes:
-      - pgdata_postgres17_shared:/var/lib/postgresql/data
-      - ./sql/00_init_multi_db.sql:/docker-entrypoint-initdb.d/00_init_multi_db.sql:ro
+      - sc401_postgis_data:/var/lib/postgresql/data
+      - ./sql/01_init_schemas.sql:/docker-entrypoint-initdb.d/01_init_schemas.sql:ro
+      - ./sql/02_create_tables.sql:/docker-entrypoint-initdb.d/02_create_tables.sql:ro
+      - ./sql/03_spatial_indexes.sql:/docker-entrypoint-initdb.d/03_spatial_indexes.sql:ro
+      - ./sql/05_eda_spatial_summaries.sql:/docker-entrypoint-initdb.d/09_eda_spatial_summaries.sql:ro
+      - ./sql/06_scale_and_baseline_tables.sql:/docker-entrypoint-initdb.d/06_scale_and_baseline_tables.sql:ro
+      - ./sql/07_geoportal_corridor.sql:/docker-entrypoint-initdb.d/07_geoportal_corridor.sql:ro
+      - ./sql/08_gtfs_feed_version.sql:/docker-entrypoint-initdb.d/04_gtfs_feed_version.sql:ro
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
       interval: 10s
       timeout: 5s
       retries: 5
 
 volumes:
-  pgdata_postgres17_shared:
+  sc401_postgis_data:
