@@ -21,18 +21,30 @@ CREATE TABLE IF NOT EXISTS geo_core.census_tracts_2022 (
 
 CREATE TABLE IF NOT EXISTS geo_core.sc401_corridor_zones (
     zone_id          SERIAL PRIMARY KEY,
+    source_feature_id VARCHAR(40),
+    source_code      VARCHAR(40),
     zone_name        VARCHAR(120) NOT NULL,
     corridor_role    VARCHAR(50)  NOT NULL,
     geom             GEOMETRY(MultiPolygon, 31982) NOT NULL
 );
 
 CREATE TABLE IF NOT EXISTS geo_core.transit_stops_gtfs (
-    stop_id          VARCHAR(64)  PRIMARY KEY,
+    stop_id          VARCHAR(64)  NOT NULL,
     stop_name        VARCHAR(200),
     feed_version     VARCHAR(64)  NOT NULL,
-    scheduled_trips_weekday INTEGER CHECK (scheduled_trips_weekday >= 0),
-    geom             GEOMETRY(Point, 31982) NOT NULL
+    scheduled_trips_weekday NUMERIC(12, 2) CHECK (scheduled_trips_weekday >= 0),
+    geom             GEOMETRY(Point, 31982) NOT NULL,
+    PRIMARY KEY (feed_version, stop_id)
 );
+
+CREATE TABLE IF NOT EXISTS geo_core.gtfs_feed_versions (
+    feed_version VARCHAR(64) PRIMARY KEY,
+    is_active    BOOLEAN NOT NULL DEFAULT FALSE,
+    loaded_at    TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+CREATE UNIQUE INDEX IF NOT EXISTS uq_gtfs_single_active_feed
+    ON geo_core.gtfs_feed_versions (is_active)
+    WHERE is_active;
 
 CREATE TABLE IF NOT EXISTS geo_core.ti_employment_series (
     series_id        BIGSERIAL PRIMARY KEY,
@@ -51,8 +63,8 @@ CREATE TABLE IF NOT EXISTS geo_core.ti_employment_series (
 CREATE TABLE IF NOT EXISTS analytics_eda.tract_accessibility_summary (
     cd_setor             VARCHAR(20) PRIMARY KEY REFERENCES geo_core.census_tracts_2022(cd_setor),
     dist_sc401_m         NUMERIC(12, 2),
-    stops_within_500m    INTEGER DEFAULT 0,
-    trips_within_500m    INTEGER DEFAULT 0,
+    stops_within_500m    INTEGER,
+    trips_within_500m    NUMERIC(14, 2),
     pop_density_km2      NUMERIC(12, 2),
     updated_at           TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
